@@ -1,0 +1,29 @@
+# Bilingual-pair consistency record for ptc.md.
+# Keyed by heading POSITION (1-based ordinals), because a translated
+# heading does not share a slug. The trailing comment names the English
+# section, for a reader. Re-record with:
+#   python3 scripts/verify-pairing.py --write
+/1:  # Programmatic tool calling
+  en: bc1eac0f53b39e92
+  zh: de5cd1e0f42f7fc2
+/2/2:  # Programmatic tool calling › Scope
+  en: 2616ad9d604b30ca
+  zh: 469f76c77f691ffb
+/3/3:  # Programmatic tool calling › What the provider hands the model
+  en: 281f8f4c62e365a4
+  zh: 30f31194d8b9f54c
+/4/4:  # Programmatic tool calling › A provider is configuration, not a capability toggle
+  en: 2e5eff4be54960a2
+  zh: 659414e99d29bd04
+/5/5:  # Programmatic tool calling › Where the tools come from
+  en: aa5d6a7f9a4f5df1
+  zh: 6dc15f132e040c43
+/6/6:  # Programmatic tool calling › Failure reaches the model the way any tool failure does
+  en: ab33a1fc2fd68cd3
+  zh: c2079b07189671ea
+/7/7:  # Programmatic tool calling › Composition
+  en: 0950b66f697a039d
+  zh: 97cced9bddaf879f
+/8/8:  # Programmatic tool calling › The obligation it carries
+  en: fb795efc02cfbfcb
+  zh: 993765ca762a7bdd

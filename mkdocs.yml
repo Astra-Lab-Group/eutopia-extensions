@@ -1,0 +1,43 @@
+site_name: eutopia-extensions
+site_description: The capability layer of Eutopia — the components a complete agent has.
+repo_url: https://github.com/Astra-Lab-Group/eutopia-extensions
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/brightness-7, name: Switch to dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/brightness-4, name: Switch to light mode}
+  features: [navigation.sections, navigation.top, content.code.copy]
+
+nav:
+  - Home:
+      - English: index.md
+      - 中文: index.zh.md
+  - Reference:
+      - Programmatic tool calling: reference/ptc.md
+      - 程序化工具调用 (中文): reference/ptc.zh.md
+      - Multi-step workflow: reference/workflow.md
+      - 多步工作流 (中文): reference/workflow.zh.md
+      - MCP clients, servers and resources: reference/mcp.md
+      - MCP 客户端、服务器与资源 (中文): reference/mcp.zh.md
+      - Named commands: reference/command.md
+      - 命名命令 (中文): reference/command.zh.md
+      - Traces and metrics: reference/telemetry.md
+      - 追踪与指标 (中文): reference/telemetry.zh.md
+      - A language server: reference/lsp.md
+      - 语言服务器 (中文): reference/lsp.zh.md
+      - Work that starts at a time: reference/schedule.md
+      - 定时开始的工作 (中文): reference/schedule.zh.md
+
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true

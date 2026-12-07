@@ -1,0 +1,32 @@
+# Bilingual-pair consistency record for mcp.md.
+# Keyed by heading POSITION (1-based ordinals), because a translated
+# heading does not share a slug. The trailing comment names the English
+# section, for a reader. Re-record with:
+#   python3 scripts/verify-pairing.py --write
+/1:  # MCP clients, servers and resources
+  en: 68ee18734b46814c
+  zh: 5038d13c0cb16596
+/2/2:  # MCP clients, servers and resources › Scope
+  en: def3fd8f65a995ab
+  zh: 243d96eff17600e6
+/3/3:  # MCP clients, servers and resources › A connection is a value in the composition
+  en: f4880c551e8de08c
+  zh: 41a52673f98d9e80
+/4/4:  # MCP clients, servers and resources › A server's tools enter the registry like any other
+  en: 9d4cdcf034db7eeb
+  zh: a243a4294f53837c
+/5/5:  # MCP clients, servers and resources › Resources are read, not called
+  en: e520fa8e10a23b2d
+  zh: ac7306c03004dea7
+/6/6:  # MCP clients, servers and resources › A server that disappears
+  en: 42249a9ba870409f
+  zh: 033219a168678382
+/7/7:  # MCP clients, servers and resources › What a client does not do
+  en: 78970ba842492ba2
+  zh: ba311d50f2d4bde2
+/8/8:  # MCP clients, servers and resources › Composition
+  en: ca7e3d1c5e902f86
+  zh: 1d82a1d713745cd9
+/9/9:  # MCP clients, servers and resources › The obligation it carries
+  en: 3e0b72f7f022e4e6
+  zh: 7065d5cb7e6edad6

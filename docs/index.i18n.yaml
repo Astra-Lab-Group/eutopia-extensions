@@ -1,0 +1,11 @@
+# Bilingual-pair consistency record for index.md.
+# Keyed by heading POSITION (1-based ordinals), because a translated
+# heading does not share a slug. The trailing comment names the English
+# section, for a reader. Re-record with:
+#   python3 scripts/verify-pairing.py --write
+/1:  # Eutopia extensions
+  en: 683b1f0ad9757c63
+  zh: 545b48a7c69a1677
+/2/2:  # Eutopia extensions › The seven components
+  en: d69bc84df54fda53
+  zh: c6589721e083c475

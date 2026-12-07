@@ -1,0 +1,29 @@
+# Bilingual-pair consistency record for workflow.md.
+# Keyed by heading POSITION (1-based ordinals), because a translated
+# heading does not share a slug. The trailing comment names the English
+# section, for a reader. Re-record with:
+#   python3 scripts/verify-pairing.py --write
+/1:  # Multi-step workflow
+  en: c8e3fc2f02cbe473
+  zh: 9ed3e0e0a8bf0477
+/2/2:  # Multi-step workflow › Scope
+  en: 5adba83a38410735
+  zh: abfa61733baa055e
+/3/3:  # Multi-step workflow › What a step declares
+  en: 922bdfc42af36d05
+  zh: 57650f6401a2fdfc
+/4/4:  # Multi-step workflow › Order is declared, not derived
+  en: 240612707b8eb630
+  zh: c2962c14374987a9
+/5/5:  # Multi-step workflow › A step that fails stops the workflow
+  en: 7c2f3f2b5568441f
+  zh: bf5f2a9f4b35ab9c
+/6/6:  # Multi-step workflow › What a workflow is not
+  en: 4c9ef39d93509acd
+  zh: 8854e7ea1f98cb71
+/7/7:  # Multi-step workflow › Composition
+  en: d05a83b55dc0634e
+  zh: c9b39d51708b6d1f
+/8/8:  # Multi-step workflow › The obligation it carries
+  en: 4099b9dc2c03e936
+  zh: 5e92b04674da621a
