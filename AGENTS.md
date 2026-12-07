@@ -5,21 +5,27 @@ do a task.
 
 ## What this repository is
 
-Handing work to another agent, and knowing which instances exist to hand it to. Two components.
+The capability layer of Eutopia: the seven components a complete agent has. This layer is
+necessary rather than optional — what is genuinely optional is supplied by the ecosystem as a
+plugin, published by whoever wrote it and installed by whoever wants it, and never shipped
+with the harness.
 
 The design this implements is [Eutopia's architecture](https://github.com/Astra-Lab-Group/eutopia).
 
 ## Hard rules
 
-1. **A provider is a value of `config`, not a component.** `spawn`, `fork` and `acp` implement one
-   interface; what differs is what the child inherits.
-2. **`fork` seeds from completed turns only.** A seed carrying the parent's current turn contains
-   an unbalanced tool call and does not replay.
-3. **Reclamation is the creating effect's revert.** A parent does not call a shutdown method; the
-   cascade ends its children.
-4. **A role in the constellation is a record, not a permission.** Whether an instance may do
-   something lives in the policy file.
-5. **The registry delivers nothing.** Reaching an endpoint is the protocol's work.
+1. **This layer has no disabled configuration.** A deployment that does not want a component
+   names none of it — it does not switch the component off. A flag that turns a component off
+   makes the layer optional, which it is not.
+2. **A component's configuration is a value of the composition, not a file the harness reads.**
+   There is no startup configuration file and no directory the harness watches.
+3. **A component cannot grant what the composition or the session did not.** A workflow cannot
+   give a step a capability the composition withheld; a command cannot give itself authority
+   the session lacks.
+4. **Each component names what it is not.** A workflow is not a schedule, a command is not a
+   workflow, a language server does not edit. Neighbouring components are not interchangeable.
+5. **Telemetry observes and does not decide.** It records what happened, not what was planned,
+   and it is a separate record from the session — neither derives from the other.
 6. **`master` receives nothing but merges.** Work on `feature/<topic>`, merge into `development`,
    reach `master` through a pull request.
 7. **No private topology in committed content.**
@@ -33,4 +39,3 @@ The design this implements is [Eutopia's architecture](https://github.com/Astra-
 ## Commits
 
 - Signed; the identity is in `AGENTS.local.md`.
-- The message states what became true, not what was edited.
