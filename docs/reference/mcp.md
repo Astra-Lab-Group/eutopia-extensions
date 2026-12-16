@@ -24,19 +24,26 @@ else, and a deployment that wants none names none.
 
 ## A server's tools enter the registry like any other
 
-A tool a server offers is registered under the name the server gave it, with the
-declaration the server gave it. It reaches the model by the same path as a tool the
-harness ships: the model sees one registry, not one list per source, and there is no
-second place a server's tools could appear.
+A tool a server offers is registered under a name the client derives from the server's
+name and the tool's own name — `mcp__<server>__<tool>` — with the declaration the server
+gave it. It reaches the model by the same path as a tool the harness ships: the model sees
+one registry, not one list per source, and there is no second place a server's tools could
+appear.
 
-If a server offers a name that is already registered, the registry's rule applies — the
-conflict is reported, it does not silently take the name.
+**The server's name is a namespace.** Two servers may offer a tool of the same own name
+(`search` is a common one); the qualified name keeps them apart, so neither can take the
+other's place. A name that is already registered is still the registry's rule to refuse —
+the namespace makes that the fallback, not the expected way two servers coexist.
 
-## Resources are read, not called
+## Resources are read through one tool
 
-A resource is something the model can read. Reading one is not a tool call and does not
-go through the tool registry: it is a request for what a resource contains, answered with
-that content, and it is recorded in the session the way a tool result is.
+A resource is something the model can read. Reading one is a request for what a resource
+contains, answered with that content, and recorded in the session the way a tool result is.
+
+**The model reads one through the `mcp_resource` tool**: a server and a URI. With no URI
+it lists what the server offers. A resource is not a tool of the server — it is not
+registered under the server's namespace, and reading one is not a call to a tool the server
+declares.
 
 ## A server that disappears
 
@@ -44,6 +51,9 @@ A server that stops responding leaves the tools it registered behind only for as
 the connection holds. Once it is gone, its tools are unregistered and the model's next
 attempt to call one reports that the tool is not registered — the model is not told a
 tool exists that cannot be reached.
+
+**Unregistration is the registration's withdrawal**: the procedure `register-tool!`
+answers with, called when the server is gone.
 
 ## What a client does not do
 

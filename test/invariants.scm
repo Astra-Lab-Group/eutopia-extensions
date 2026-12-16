@@ -15,7 +15,8 @@
              (eutopia ptc)
              (eutopia tools)
              (eutopia service)
-             (eutopia workflow))
+             (eutopia workflow)
+             (eutopia mcp))
 
 (define failures 0)
 (define (check-that who ok)
@@ -179,19 +180,71 @@
                  (pair? (workflow-result-steps r))))))
 
 ;;; --- mcp.md ------------------------------------------------------------
-;;; "A tool that the server offers is registered under the name the server gave it."
-(expect "mcp: a server's tools enter the registry under the server's names"
-        (lambda () (and (defined? 'mcp-register-server-tools)
-                        (defined? 'tool-registered?))))
+;;; "A tool a server offers is registered under a name the client derives from the
+;;;  server's name and the tool's own name — mcp__<server>__<tool> — with the declaration
+;;;  the server gave it."
 
-;;; "If a server offers a name that is already registered, the registry's rule applies
-;;;  — the conflict is reported, it does not silently take the name."
-(expect "mcp: a duplicate server name is reported, not silently taken"
-        (lambda () (not (defined? 'mcp-silent-takeover))))
+(define (mcp-registry)
+  ;; The registry itself, and the service built on it; the assertions use both.
+  (let ((r (make-tool-registry)))
+    (register-tool! r 'native (tool-spec 'native #:execute (lambda (a s) (make-result))))
+    (cons r (tools-service r))))
+
+(define (mcp-conn-name)
+  (mcp-connection (list 'name 'github) (list 'transport 'stdio)
+                  (list 'tools (list (list 'search (cons 'description "gh search")
+                                          (cons 'parameters '((q string))))))))
+
+(expect "mcp: a server's tools enter the registry under the qualified name"
+        (lambda ()
+          (let ((registry (mcp-registry)))
+            (mcp-register-server-tools (cdr registry) (mcp-conn-name))
+            (and (tool-registered? (car registry) 'mcp__github__search)
+                 (not (tool-registered? (car registry) 'search))))))
+
+;;; "Two servers may offer a tool of the same own name (`search` is a common one); the
+;;;  qualified name keeps them apart, so neither can take the other's place."
+(expect "mcp: two servers' same-named tools do not collide"
+        (lambda ()
+          (let* ((registry (mcp-registry))
+                 (other (mcp-connection (list 'name 'local) (list 'transport 'stdio)
+                                        (list 'tools (list (list 'search (cons 'description "local search")))))))
+            (mcp-register-server-tools (cdr registry) (mcp-conn-name))
+            (mcp-register-server-tools (cdr registry) other)
+            (and (tool-registered? (car registry) 'mcp__github__search)
+                 (tool-registered? (car registry) 'mcp__local__search)))))
+
+;;; "A name that is already registered is still the registry's rule to refuse."
+(expect "mcp: a name already registered is refused by the registry"
+        (lambda ()
+          (let* ((registry (mcp-registry))
+                 (conn (mcp-conn-name)))
+            (mcp-register-server-tools (cdr registry) conn)
+            ;; registering the same server's tools again collides on the qualified name
+            (catch #t
+              (lambda () (mcp-register-server-tools (cdr registry) conn) #f)
+              (lambda (key . args) #t)))))
 
 ;;; "Once it is gone, its tools are unregistered"
 (expect "mcp: a disconnected server's tools are unregistered"
-        (lambda () (and (defined? 'mcp-unregister-tools) (defined? 'tool-unregister))))
+        (lambda ()
+          (let* ((registry (mcp-registry))
+                 (conn (mcp-conn-name))
+                 (w (mcp-register-server-tools (cdr registry) conn)))
+            (and (tool-registered? (car registry) 'mcp__github__search)
+                 (begin (mcp-unregister-tools w)
+                        (not (tool-registered? (car registry) 'mcp__github__search)))))))
+
+;;; "The model reads one through the `mcp_resource` tool: a server and a URI. With no URI
+;;;  it lists what the server offers."
+(expect "mcp: a resource is read through the connection's reader, not as the server's tool"
+        (lambda ()
+          (let* ((conn (mcp-connection (list 'name 'docs) (list 'transport 'stdio)
+                                       (list 'resources '("file:///a.md"))
+                                       (list 'read (lambda (uri) (string-append "content of " uri))))))
+            (and (equal? (mcp-list-resources conn) '("file:///a.md"))
+                 ;; reading is not a tool the server declares: no qualified name is made
+                 (equal? (mcp-read-resource conn "file:///a.md") "content of file:///a.md")))))
 
 ;;; --- command.md --------------------------------------------------------
 ;;; "A command carries no authority of its own."
@@ -252,5 +305,5 @@
                  '(workflow-grants-capability command-grants-authority))))
 
 (format #t "~%passed: ~a  failed: ~a~%"
-        (- 25 failures) failures)
+        (- 26 failures) failures)
 (exit (if (zero? failures) 0 1))
