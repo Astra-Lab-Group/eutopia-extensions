@@ -32,6 +32,35 @@ Which provider is in use is a value in the composition. There is no flag that tu
 programmatic tool calling on; a step either has a provider to hand the model or it does
 not, and the tools a provider can reach are the tools the composition gave that step.
 
+## A runtime is a provider
+
+**`ptc` is a seam, and the code that runs is a runtime's.** The component names no language:
+what executes a program is a runtime, and a runtime declares what it speaks.
+
+| Descriptor | Answers |
+|:--|:--|
+| `language` | What source language a program is written in |
+| `programFormat` | Whether a program is a function body, a sequence of statements, or a script |
+
+**A runtime is registered, not a component.** It joins the table the way a format joins
+`eutopia-llm`'s and a backend joins `eutopia-storage`'s; the built-in runtime arrives through
+the same call as one a deployment writes.
+
+**The component ships one runtime: Guile Scheme.** It is the default a deployment gets
+without naming anything. Whether further runtimes exist is not this component's decision.
+
+**Several runtimes may be loaded at once, and a step selects exactly one.** More than one may
+be mounted so that a composition can carry plugins that bring their own; the step's choice is
+a value in the composition, not a flag toggled per call.
+
+**Binding names are portable across runtimes.** A name a runtime could take from a tool is
+checked against the reserved words of every language a runtime may speak, so the same step is
+valid whichever runtime is selected.
+
+**A descriptor is diagnostic, not a guarantee.** `language` says what source is expected; it
+says nothing about confinement. The program runs inside the harness's process, not through
+`eutopia-sandbox`.
+
 ## Where the tools come from
 
 The same registry the model's turns use. A tool is registered once per instance and the

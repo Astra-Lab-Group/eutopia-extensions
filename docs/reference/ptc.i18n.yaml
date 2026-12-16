@@ -15,15 +15,18 @@
 /4/4:  # Programmatic tool calling › A provider is configuration, not a capability toggle
   en: 2e5eff4be54960a2
   zh: 659414e99d29bd04
-/5/5:  # Programmatic tool calling › Where the tools come from
+/5/5:  # Programmatic tool calling › A runtime is a provider
+  en: 36f7a963ac1253bb
+  zh: 0a3e1a127f4a611e
+/6/6:  # Programmatic tool calling › Where the tools come from
   en: aa5d6a7f9a4f5df1
   zh: 6dc15f132e040c43
-/6/6:  # Programmatic tool calling › Failure reaches the model the way any tool failure does
+/7/7:  # Programmatic tool calling › Failure reaches the model the way any tool failure does
   en: ab33a1fc2fd68cd3
   zh: c2079b07189671ea
-/7/7:  # Programmatic tool calling › Composition
+/8/8:  # Programmatic tool calling › Composition
   en: 0950b66f697a039d
   zh: 97cced9bddaf879f
-/8/8:  # Programmatic tool calling › The obligation it carries
+/9/9:  # Programmatic tool calling › The obligation it carries
   en: fb795efc02cfbfcb
   zh: 993765ca762a7bdd
