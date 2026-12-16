@@ -10,20 +10,29 @@
   en: 5adba83a38410735
   zh: abfa61733baa055e
 /3/3:  # Multi-step workflow › What a step declares
-  en: 922bdfc42af36d05
-  zh: 57650f6401a2fdfc
-/4/4:  # Multi-step workflow › Order is declared, not derived
+  en: 1674b8bfbeae4a0f
+  zh: 5a0127eab60b47c6
+/4/4:  # Multi-step workflow › What a workflow is
+  en: 2ef1d39d8ba09d55
+  zh: dd0739c416a1bb8a
+/5/5:  # Multi-step workflow › What a run answers
+  en: 546525acd1adb03c
+  zh: 25e89f747d3a6c8f
+/6/6:  # Multi-step workflow › What is recorded
+  en: afc50aeedf9019c8
+  zh: 92bb1baf7e39823c
+/7/7:  # Multi-step workflow › Order is declared, not derived
   en: 240612707b8eb630
   zh: c2962c14374987a9
-/5/5:  # Multi-step workflow › A step that fails stops the workflow
+/8/8:  # Multi-step workflow › A step that fails stops the workflow
   en: 7c2f3f2b5568441f
   zh: bf5f2a9f4b35ab9c
-/6/6:  # Multi-step workflow › What a workflow is not
+/9/9:  # Multi-step workflow › What a workflow is not
   en: 4c9ef39d93509acd
   zh: 8854e7ea1f98cb71
-/7/7:  # Multi-step workflow › Composition
+/10/10:  # Multi-step workflow › Composition
   en: d05a83b55dc0634e
   zh: c9b39d51708b6d1f
-/8/8:  # Multi-step workflow › The obligation it carries
+/11/11:  # Multi-step workflow › The obligation it carries
   en: 4099b9dc2c03e936
   zh: 5e92b04674da621a
