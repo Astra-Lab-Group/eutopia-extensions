@@ -34,6 +34,30 @@ It knows when, not what. A schedule that starts a workflow knows the workflow by
 it was given; it does not inspect the workflow, does not know how many steps it has, and
 cannot start it if the name is no longer in the composition.
 
+## What a schedule answers
+
+A schedule is a value of when, and one question. It holds no timer:
+
+| Form | Says |
+|:--|:--|
+| at a time | The work starts at that time |
+| after an interval | The work starts that long after it last did |
+| when something finishes | The work starts when that other thing is done |
+
+```scheme
+(schedule-due? schedule now)   ;; => the names whose time has come, or '()
+```
+
+**The schedule does not wait.** Who holds a clock and asks the question is not this
+component's business: a long-running thing — a backend, a daemon, a host — takes the
+answer and asks the instance to start that work. The caller knows the schedule as a value;
+the schedule knows neither who asked nor that it was asked at all.
+
+**So the two halves meet at one function.** The schedule answers "when"; the thing that
+waits supplies "now" and acts on the answer. Neither knows the other's identity, and the
+waiting is not made part of this component — the same host waits for other long-running
+matters too.
+
 ## What a schedule is not
 
 It is not a command. When work starts is the schedule's business; what it does once it
