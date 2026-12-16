@@ -16,7 +16,8 @@
              (eutopia tools)
              (eutopia service)
              (eutopia workflow)
-             (eutopia mcp))
+             (eutopia mcp)
+             (eutopia lsp))
 
 (define failures 0)
 (define (check-that who ok)
@@ -275,6 +276,42 @@
 (expect "lsp: the language server does not run code"
         (lambda () (not (defined? 'lsp-run))))
 
+;;; "What the model gets": tools that ask the server things; the answer is what the server
+;;;  said.
+(define (lsp-test-server)
+  (lsp-server (list 'language 'scheme) (list 'command 'sift)
+              (list 'connect (lambda (request)
+                               (list 'answered (car request) (cdr request))))))
+
+(expect "lsp: each question reaches the server and answers with what the server said"
+        (lambda ()
+          (let ((server (lsp-test-server)))
+            (and (equal? (lsp-hover server "a.scm" 1 2)
+                         (list 'answered 'textDocument/hover
+                               (list (cons 'file "a.scm") (cons 'line 1) (cons 'character 2))))
+                 (equal? (lsp-definition server "a.scm" 1 2)
+                         (list 'answered 'textDocument/definition
+                               (list (cons 'file "a.scm") (cons 'line 1) (cons 'character 2))))))))
+
+;;; "`lsp_rename_preview` answers, it does not write. It reports the positions a rename
+;;;  would touch; the file is not changed."
+(expect "lsp: rename preview asks the server and changes nothing"
+        (lambda ()
+          (let ((server (lsp-test-server)))
+            (equal? (lsp-rename-preview server "a.scm" 1 2 'new-name)
+                    (list 'answered 'textDocument/renamePreview
+                          (list (cons 'file "a.scm") (cons 'line 1) (cons 'character 2)
+                                (cons 'new-name 'new-name)))))))
+
+;;; "A tool that the server cannot answer reports that."
+(expect "lsp: a question the server cannot answer reports the failure"
+        (lambda ()
+          (let ((server (lsp-server (list 'language 'scheme)
+                                    (list 'connect (lambda (request) (error "no such capability"))))))
+            (catch #t
+              (lambda () (lsp-hover server "a.scm" 1 2) #f)
+              (lambda (key . args) #t)))))
+
 ;;; --- schedule.md -------------------------------------------------------
 ;;; "The schedule does not perform the work itself and does not carry any authority to do so"
 (expect "schedule: a schedule performs no work itself"
@@ -305,5 +342,5 @@
                  '(workflow-grants-capability command-grants-authority))))
 
 (format #t "~%passed: ~a  failed: ~a~%"
-        (- 26 failures) failures)
+        (- 29 failures) failures)
 (exit (if (zero? failures) 0 1))
