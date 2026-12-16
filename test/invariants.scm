@@ -17,7 +17,8 @@
              (eutopia service)
              (eutopia workflow)
              (eutopia mcp)
-             (eutopia lsp))
+             (eutopia lsp)
+             (eutopia schedule))
 
 (define failures 0)
 (define (check-that who ok)
@@ -321,6 +322,28 @@
 (expect "schedule: a missed time is reported, not silently retried"
         (lambda () (not (defined? 'schedule-silent-retry))))
 
+;;; "A schedule is a value of when, and one question. It holds no timer."
+(expect "schedule: a schedule answers when work is due, given now"
+        (lambda ()
+          (let ((at (schedule-at 1000 (list 'work 'audit)))
+                (after (schedule-after 60 (list 'work 'check)))
+                (when (schedule-when 'import (list 'work 'report))))
+            (and (equal? (schedule-due? at 999) '())
+                 (equal? (schedule-due? at 1000) '(audit))
+                 ;; after: no previous start, so it is due
+                 (equal? (schedule-due? after 500) '(check))
+                 ;; when: due when the named thing is what happened
+                 (equal? (schedule-due? when 'import) '(report))
+                 (equal? (schedule-due? when 'other) '())))))
+
+;;; "It knows when, not what."
+(expect "schedule: the schedule carries names, not the work"
+        (lambda ()
+          (let ((s (schedule-at 1000 (list 'work 'audit))))
+            (and (equal? (schedule-names s) '(audit))
+                 ;; no procedure is held; nothing in the value inspects the work
+                 (not (procedure? (schedule-field s 'when)))))))
+
 ;;; "It knows when, not what."
 (expect "schedule: a schedule does not inspect the work it starts"
         (lambda () (not (defined? 'schedule-inspect-work))))
@@ -342,5 +365,5 @@
                  '(workflow-grants-capability command-grants-authority))))
 
 (format #t "~%passed: ~a  failed: ~a~%"
-        (- 29 failures) failures)
+        (- 31 failures) failures)
 (exit (if (zero? failures) 0 1))

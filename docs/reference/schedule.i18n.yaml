@@ -18,12 +18,15 @@
 /5/5:  # Work that starts at a time rather than on request › A schedule does not know what it schedules
   en: 107151b66aa7d538
   zh: 4027f85b2066d8bd
-/6/6:  # Work that starts at a time rather than on request › What a schedule is not
+/6/6:  # Work that starts at a time rather than on request › What a schedule answers
+  en: 16bd19b270b7b147
+  zh: 0d80c28d5fa92f28
+/7/7:  # Work that starts at a time rather than on request › What a schedule is not
   en: 8cf3e32ce3f6a10a
   zh: dfa8e9caf8c5bf88
-/7/7:  # Work that starts at a time rather than on request › Composition
+/8/8:  # Work that starts at a time rather than on request › Composition
   en: cdf80cf5c77c8c25
   zh: 9e2b321e0ea7e3fc
-/8/8:  # Work that starts at a time rather than on request › The obligation it carries
+/9/9:  # Work that starts at a time rather than on request › The obligation it carries
   en: 03e1292db5050db1
   zh: cfbe809a4e45f74f

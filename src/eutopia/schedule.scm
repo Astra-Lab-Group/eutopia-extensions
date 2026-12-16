@@ -1,0 +1,121 @@
+;;; eutopia-schedule — work that starts at a time rather than on request.
+;;;
+;;; Written from docs/reference/schedule.md. A schedule says when work should start: at a
+;;; time, after an interval, or when something else finishes. It does not decide what the
+;;; work is — the work is whatever was named, and the schedule is only the reason it starts
+;;; when it does.
+;;;
+;;; "A schedule is a value in the composition." There is no schedule file the harness reads
+;;; and no schedule of its own.
+;;;
+;;; "The schedule does not wait." Who holds a clock and asks the question is not this
+;;; component's business: a long-running thing — a backend, a daemon, a host — takes the
+;;; answer and asks the instance to start that work.
+;;;
+;;; "A schedule does not know what it schedules." It knows when, not what: it knows the
+;;; work by its name and does not inspect it.
+
+(define-module (eutopia schedule)
+  #:use-module (eutopia service)
+  #:use-module (eutopia cordis)
+  #:use-module (srfi srfi-1)
+  #:use-module (ice-9 format)
+  #:export (component-provides component-version
+            schedule-effect-body schedule-service
+            ;; a schedule is a value
+            schedule-at schedule-after schedule-when
+            schedule? schedule-field schedule-names
+            ;; the one question it answers
+            schedule-due?
+            ;; the keyword forms the contract is written in
+            work))
+
+(define-syntax work (syntax-rules () ((_ value) (list 'work value))))
+
+(define (field fields key)
+  ;; A field is a (key value) two-element list, or a dotted pair; both read back the same.
+  (let ((p (and (list? fields) (assq key fields))))
+    (cond ((not p) #f)
+          ((null? (cdr p)) #t)
+          ((pair? (cdr p)) (if (null? (cddr p)) (cadr p) (cdr p)))
+          (else (cdr p)))))
+
+;; ---------------------------------------------------------------------------
+;; A schedule is a value
+;; ---------------------------------------------------------------------------
+;;
+;; Three forms, each a value:
+;;   (schedule-at time work...)        — the work starts at that time
+;;   (schedule-after interval work...) — the work starts that long after it last did
+;;   (schedule-when event work...)     — the work starts when that other thing is done
+;;
+;; WORK names are symbols: "it knows the workflow by the name it was given". A schedule
+;; carries no procedure and inspects nothing.
+
+(define (schedule-make kind when works)
+  ;; Fields are dotted pairs here, so a value that is itself a list (the work names) reads
+  ;; back as a list rather than being taken for a two-element field.
+  (list 'schedule
+        (cons 'kind kind)
+        (cons 'when when)
+        (cons 'work (map (lambda (w) (if (pair? w) (cadr w) w)) works))
+        (cons 'last #f)))
+
+(define (schedule-at t . works) (schedule-make 'at t works))
+(define (schedule-after i . works) (schedule-make 'after i works))
+(define (schedule-when event . works) (schedule-make 'when event works))
+
+(define (schedule? x) (and (pair? x) (eq? (car x) 'schedule)))
+(define (schedule-field s k)
+  "KEY's value in schedule S. The fields are dotted pairs, so the cdr is the value."
+  (let ((p (assq k (cdr s)))) (and p (cdr p))))
+(define (schedule-names s) (schedule-field s 'work))
+
+;; ---------------------------------------------------------------------------
+;; The one question it answers
+;; ---------------------------------------------------------------------------
+;;
+;; (schedule-due? schedule now) => the names whose time has come, or '().
+;;
+;; It is given NOW by whoever asks: "the schedule does not wait". A schedule that could not
+;; start its work at the appointed time reports that — the names it answers with are the
+;; answer, and what ran is the instance's.
+
+(define (schedule-due? s now)
+  "The names of WORKS whose time has come at NOW, or '().
+
+   The schedule answers when; the caller supplies now and acts on the answer."
+  (let ((kind (schedule-field s 'kind))
+        (when (schedule-field s 'when))
+        (names (schedule-names s)))
+    (cond
+     ((eq? kind 'at)
+      ;; Due once the clock has reached the time it names.
+      (if (>= now when) names '()))
+     ((eq? kind 'after)
+      ;; Due once the interval has passed since it last started.
+      (let ((last (schedule-field s 'last)))
+        (if (or (not last) (>= (- now last) when)) names '())))
+     ((eq? kind 'when)
+      ;; Due when that other thing is done; the caller says it is by passing its name.
+      (if (equal? now when) names '()))
+     (else '()))))
+
+;; ---------------------------------------------------------------------------
+;; The component
+;; ---------------------------------------------------------------------------
+
+(define (component-provides) '(eutopia-schedule))
+(define (component-version) "0.1.0")
+
+(define (schedule-service ctx config)
+  "What a consumer of this component may call."
+  (list 'service
+        (cons 'at schedule-at)
+        (cons 'after schedule-after)
+        (cons 'when schedule-when)
+        (cons 'due? schedule-due?)))
+
+(define (schedule-effect-body ctx config)
+  "The component's effect body. The kernel calls it as `(body instance-ctx config)`."
+  (ctx-provide ctx 'eutopia-schedule (schedule-service ctx config)))
