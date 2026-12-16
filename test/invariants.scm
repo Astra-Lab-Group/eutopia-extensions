@@ -10,7 +10,11 @@
 ;;; naming what is absent rather than pretending to pass.
 
 (use-modules (srfi srfi-1)
-             (srfi srfi-64))
+             (srfi srfi-64)
+             (ice-9 format)
+             (eutopia ptc)
+             (eutopia tools)
+             (eutopia service))
 
 (define failures 0)
 (define (check-that who ok)
@@ -26,9 +30,38 @@
 ;;; "The same registry the model's turns use."
 ;;; "If a provider and the model disagree about a tool's name, the registry is the one
 ;;;  that decides: a name that is not registered is not callable."
+
+;;; A small registry and a step that carries one tool, for the ptc assertions.
+(define (ptc-registry)
+  ;; The tools component's service, as a consumer reads it — the same registry the
+  ;; model's turns use.
+  (let ((r (make-tool-registry)))
+    (register-tool! r 'echo
+                    (tool-spec 'echo #:description "echo"
+                               #:parameters '((k number))
+                               #:execute (lambda (args signal) (make-result #:canonical-value args))))
+    (tools-service r)))
+
+(define (ptc-step)
+  ;; The shape admit-tools answers: (step (tools spec1 spec2 ...)).
+  (list 'step (list 'tools (tool-spec 'echo))))
+
 (expect "ptc: an unregistered name is not callable, whatever either side expects"
         (lambda ()
-          (and (defined? 'tool-registered?) (not (tool-registered? 'not-a-tool)))))
+          (let ((provider (ptc-provider (ptc-registry) (ptc-step))))
+            (catch #t
+              (lambda () (provider 'not-a-tool '() #f) #f)
+              (lambda (key . args) #t)))))
+
+;;; "Calling a tool the caller's step does not carry is an error, reported the way any
+;;;  other error in the session is reported: it does not replace the result, and it does
+;;;  not end the step."
+(expect "ptc: a tool the step carries is callable and answers with the tool's result"
+        (lambda ()
+          (let* ((provider (ptc-provider (ptc-registry) (ptc-step)))
+                 (answer (provider 'echo '((k . 1)) #f)))
+            ;; The answer is a call; `result-canonical-value` reads it the way a consumer does.
+            (equal? (result-canonical-value answer) '((k . 1))))))
 
 ;;; "There is no flag that turns programmatic tool calling on."
 (expect "ptc: there is no enabled flag for the provider"
@@ -123,5 +156,5 @@
                  '(workflow-grants-capability command-grants-authority))))
 
 (format #t "~%passed: ~a  failed: ~a~%"
-        (- 20 failures) failures)
+        (- 21 failures) failures)
 (exit (if (zero? failures) 0 1))
