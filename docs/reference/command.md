@@ -1,24 +1,28 @@
 # Named commands
 
-A command is a named thing a session can invoke, whose text the model writes rather than
-which it looks up. Invoking it runs what the name says, in the session, with the session's
-identity — a command is a shortcut to writing, not a separate kind of thing.
+A command is a named shortcut a person invokes in a session. It is a name and what it
+does; invoking it does that, in the session, without the session's model being asked.
 
-The name a command answers to is what the caller gave it. There is no built-in set of
-names and no reserved namespace: a deployment that wants to call something `run` may, and
-the model that invokes it sees the same name it was told.
+A command is not a prompt. The text it stands for is a deployment's value, registered
+where the other values are — not something the model writes at the moment of use.
+
+The name a command answers to is what the deployment gave it. There is no built-in set
+of names and no reserved namespace: a deployment that wants to call something `run` may.
 
 ## Scope
 
-This document covers what a command is, where its text comes from, and the authority it
-runs with. It does not cover what a command does when it runs — that is the work's — nor
-when it is invoked, which is the caller's.
+This document covers what a command is, where it comes from, and the authority it runs
+with. It does not cover what a command does when it runs — that is the work's — nor when
+it is invoked, which is the caller's.
 
-## A command is text the model supplies
+## A command is registered, not looked up in a directory
 
-The command's content comes from the invocation, not from a file the harness loads. A
-deployment that wants a command to be available names it where it names other tools; the
-harness does not watch a directory for files to turn into commands.
+A command's definition is a value in the composition: a name, and what invoking it does.
+The harness does not watch a directory for files to turn into commands, and does not read
+a configuration file for them at startup.
+
+The invocation reaches the command by the name the caller gave; what the command does is
+what the deployment registered under that name, unchanged by the caller.
 
 ## Invoking is not a privilege
 
@@ -27,8 +31,7 @@ tools it reaches, the files it can touch, the approvals it needs are the session
 command cannot grant itself anything the session does not have.
 
 Because it runs in the session, a command that needs approval gets it the way any other
-work does — and a command run by a delegated caller is bound by the same rules a delegated
-caller is bound by.
+work does.
 
 ## What a command is not
 
@@ -45,11 +48,11 @@ does not change either.
 ## Composition
 
 `command` is named in the composition alongside the tools a session can invoke, so a
-deployment that gives its model no named commands does not carry it.
+deployment that gives its session no named commands does not carry it.
 
 ## The obligation it carries
 
 The layer this belongs to is necessary: a complete agent can be told to do something by
 name. `command` ships with the harness, and it has no "disabled" configuration — a
-deployment that gives its model no named commands names none, rather than switching the
+deployment that gives its session no named commands names none, rather than switching the
 component off.
