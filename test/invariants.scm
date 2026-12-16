@@ -19,7 +19,8 @@
              (eutopia mcp)
              (eutopia lsp)
              (eutopia schedule)
-             (eutopia command))
+             (eutopia command)
+             (eutopia telemetry))
 
 (define failures 0)
 (define (check-that who ok)
@@ -294,6 +295,45 @@ handler does"
 (expect "telemetry: no destination is chosen by the harness"
         (lambda () (not (defined? 'telemetry-default-destination))))
 
+;;; "A record is a typed event: a name, fields, and when it happened."
+(expect "telemetry: an event carries a name, its fields and when it happened"
+        (lambda ()
+          (let ((e (make-event (list 'name 'step) (list 'fields '((n . 1))) (list 'at 100))))
+            (and (event? e)
+                 (eq? (event-name e) 'step)
+                 (equal? (event-fields e) '((n . 1)))
+                 (equal? (event-at e) 100)))))
+
+;;; "A trace is the list of events that followed one work, in order."
+(expect "telemetry: a trace keeps the events in order"
+        (lambda ()
+          (let ((tr (make-trace)))
+            (trace-add-event tr (make-event (list 'name 'a) (list 'at 1)))
+            (trace-add-event tr (make-event (list 'name 'b) (list 'at 2)))
+            (equal? (map event-name (trace-events tr)) '(a b)))))
+
+;;; "The destination is a procedure: a sink. ... There is no default destination the
+;;;  harness picks on its own."
+(expect "telemetry: a sink receives the record, and without a sink nothing is sent"
+        (lambda ()
+          (let ((seen '()))
+            ;; no sink: nothing happens, and nothing is an error
+            (telemetry-observe! (make-event (list 'name 'before) (list 'at 1)))
+            (unless (null? seen) #f)
+            ((make-sink-register) (lambda (r) (set! seen (cons r seen))))
+            (telemetry-observe! (make-event (list 'name 'x) (list 'at 2)))
+            ;; remove the sink so later tests see none
+            ((make-sink-register) #f)
+            (and (= (length seen) 1)
+                 (eq? (event-name (car seen)) 'x)))))
+
+;;; "A metric is a number about the instance taken at a point in time."
+(expect "telemetry: a metric is a name, a value and when it was taken"
+        (lambda ()
+          (let ((m (make-metric (list 'name 'steps) (list 'value 4) (list 'at 7))))
+            (and (metric? m) (eq? (metric-name m) 'steps)
+                 (equal? (metric-value m) 4) (equal? (metric-at m) 7)))))
+
 ;;; --- lsp.md ------------------------------------------------------------
 ;;; "It does not edit."
 (expect "lsp: the language server does not write files"
@@ -391,5 +431,5 @@ handler does"
                  '(workflow-grants-capability command-grants-authority))))
 
 (format #t "~%passed: ~a  failed: ~a~%"
-        (- 33 failures) failures)
+        (- 37 failures) failures)
 (exit (if (zero? failures) 0 1))

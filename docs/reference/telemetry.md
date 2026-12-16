@@ -26,12 +26,27 @@ Telemetry records what the instance did to serve them. They are different record
 different reasons, and neither is derived from the other: reading the session back does
 not produce telemetry, and telemetry does not contain the model's reasoning.
 
+## What a record is
+
+**A record is a typed event: a name, fields, and when it happened.** An event says what
+happened in words of the deployment's own vocabulary — `(event (name . step) (fields . ...)
+(at . t))`. It is not an OpenTelemetry span, and it is not a tree: a trace is the list of
+events that followed one work, in order.
+
+**An OpenTelemetry exporter is a sink, not this component.** A deployment that wants OTLP
+puts a sink that speaks OTLP in its composition; `telemetry` does not know what a span is.
+The same holds for any other backend — what goes out is the event as recorded.
+
 ## Where the record goes is a value
 
 A deployment that wants traces sent somewhere says so in its composition, the way it names
 its tools. A deployment that wants none says so too. There is no default destination the
 harness picks on its own, and a deployment that has said where records go can say so
 without the harness knowing what a trace is.
+
+**The destination is a procedure: a sink.** It is handed the events and does what the
+deployment chose — write a file, send an OTLP batch, print. The sink is the whole of the
+destination; nothing else in this component knows a destination exists.
 
 ## What telemetry does not do
 

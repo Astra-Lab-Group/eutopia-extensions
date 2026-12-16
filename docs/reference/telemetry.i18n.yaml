@@ -15,15 +15,18 @@
 /4/4:  # Traces and metrics › The record is separate from the session
   en: 53268e21525816da
   zh: d7a60ef0b5893392
-/5/5:  # Traces and metrics › Where the record goes is a value
-  en: 8146fabcb9796340
-  zh: 2b74df1ec30dd10d
-/6/6:  # Traces and metrics › What telemetry does not do
+/5/5:  # Traces and metrics › What a record is
+  en: a38158c942bb72d9
+  zh: 94440d9b8d05ca54
+/6/6:  # Traces and metrics › Where the record goes is a value
+  en: 9dd7b7486b614d87
+  zh: 721c2ad0b18c3809
+/7/7:  # Traces and metrics › What telemetry does not do
   en: e5b9cbd21f04cbcb
   zh: 3b3e86206aafa1fa
-/7/7:  # Traces and metrics › Composition
+/8/8:  # Traces and metrics › Composition
   en: 981026c18b2e5c9d
   zh: 6effd4e36c6b7744
-/8/8:  # Traces and metrics › The obligation it carries
+/9/9:  # Traces and metrics › The obligation it carries
   en: a5a1e5c0b72c2724
   zh: 84e97e1099b805ba
