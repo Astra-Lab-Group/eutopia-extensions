@@ -16,9 +16,19 @@ write files' — nor running the program, which is `files` and `terminal`'s.
 
 ## What the model gets
 
-Tools that ask the server things: what this symbol is, where it is used, what is wrong
-with this, what would this rename to. Each is a question with an answer, and the answer
-is what the server said.
+| Tool | Answers |
+|:--|:--|
+| `lsp_definition` | Where this symbol is defined |
+| `lsp_references` | Where this symbol is used |
+| `lsp_hover` | What this symbol is — its definition and docstring |
+| `lsp_diagnostics` | What is wrong with this file |
+| `lsp_rename_preview` | What renaming this symbol would change |
+
+Each is a question with an answer, and the answer is what the server said.
+
+**`lsp_rename_preview` answers, it does not write.** It reports the positions a rename
+would touch; the file is not changed. A model that wants the change made makes it with the
+tools that write files — `lsp` does not edit.
 
 A tool that the server cannot answer reports that. A server that does not know the
 language in hand says so; the harness does not present an answer it did not get as though
