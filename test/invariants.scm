@@ -14,7 +14,8 @@
              (ice-9 format)
              (eutopia ptc)
              (eutopia tools)
-             (eutopia service))
+             (eutopia service)
+             (eutopia workflow))
 
 (define failures 0)
 (define (check-that who ok)
@@ -70,17 +71,112 @@
 ;;; --- workflow.md -------------------------------------------------------
 ;;; "a step that needs something no earlier step produced is a workflow that cannot run,
 ;;;  and that is reported when the workflow is built, not when it is half-run."
+
+(define (wf-step name needs produces run)
+  (workflow-step (list 'name name) (list 'needs needs)
+                 (list 'produces produces) (list 'run run)))
+
+;;; A workflow whose second step needs a name the first does not produce.
+(define (wf-unmet)
+  (workflow-make
+   (list 'name 'unmet)
+   (list 'steps
+         (list (wf-step 'first '() '(a) (lambda (in) (list (cons 'a 1))))
+               (wf-step 'second '(b) '() (lambda (in) '()))))))
+
 (expect "workflow: an unmet need is reported when the workflow is built"
         (lambda ()
-          (and (defined? 'workflow-build) (defined? 'workflow-unmet-needs))))
+          (let ((unmet (workflow-unmet-needs (wf-unmet) '())))
+            (and (pair? unmet)
+                 (equal? (car unmet) (cons 'second 'b))))))
+
+(expect "workflow: a workflow that can run builds, and one that cannot raises at build"
+        (lambda ()
+          (let ((good (workflow-make
+                       (list 'name 'ok)
+                       (list 'steps
+                             (list (wf-step 'first '() '(a) (lambda (in) (list (cons 'a 1)))))))))
+            (and (workflow-build good '())
+                 (catch #t (lambda () (workflow-build (wf-unmet) '()) #f)
+                        (lambda (key . args) (eq? key 'workflow-unmet-needs)))))))
 
 ;;; "The order of a workflow is what its declaration says."
 (expect "workflow: order comes from the declaration, not from consumption"
-        (lambda () (not (defined? 'workflow-infer-order))))
+        (lambda ()
+          ;; b needs nothing, a produces x; declared b then a — both run, in that order.
+          (let* ((order '())
+                 (record! (lambda (n) (lambda (in) (set! order (cons n order)) '())))
+                 (w (workflow-make
+                     (list 'name 'order)
+                     (list 'steps
+                           (list (wf-step 'b '() '() (record! 'b))
+                                 (wf-step 'a '() '(x) (record! 'a))))))
+                 (r (workflow-run w '())))
+            ;; reversed because cons prepends; declaration is b then a
+            (and (eq? (workflow-result-status r) 'ok)
+                 (equal? (reverse order) '(b a))))))
 
 ;;; "A workflow whose step fails does not continue past it."
 (expect "workflow: a failing step stops the workflow"
-        (lambda () (not (defined? 'workflow-continue-on-failure))))
+        (lambda ()
+          (let* ((ran #f)
+                 (w (workflow-make
+                     (list 'name 'fail)
+                     (list 'steps
+                           (list (wf-step 'ok '() '(a) (lambda (in) (list (cons 'a 1))))
+                                 (wf-step 'boom '(a) '() (lambda (in) (error "boom")))
+                                 (wf-step 'after '(a) '() (lambda (in) (set! ran #t) '()))))))
+                 (r (workflow-run w '())))
+            (and (eq? (workflow-result-status r) 'failed)
+                 (not ran)
+                 ;; the failure carries the step's declaration
+                 (let ((f (workflow-result-failure r)))
+                   (and (pair? f)
+                        (equal? (let ((p (assq 'step f))) (and p (cdr p))) '(boom))))))))
+
+;;; "A workflow starts with the entries it was given." — the initial products are the names a
+;;; first step may need.
+(expect "workflow: a first step may need a name the workflow was given"
+        (lambda ()
+          (let ((w (workflow-make
+                    (list 'name 'init)
+                    (list 'steps
+                          (list (wf-step 'only '(dir) '() (lambda (in) '())))))))
+            (and (null? (workflow-unmet-needs w (list (cons 'dir "/tmp"))))
+                 (pair? (workflow-unmet-needs w '()))))))
+
+;;; "What a step produces is one table, shared by the workflow. ... a later step is handed
+;;;  only the entries its needs names. There is no other channel between steps."
+(expect "workflow: a step is handed only what it needs, and its products join the table"
+        (lambda ()
+          (let* ((seen '())
+                 (w (workflow-make
+                     (list 'name 'hand)
+                     (list 'steps
+                           (list
+                            (wf-step 'one '() '(a b)
+                                     (lambda (in) (list (cons 'a 1) (cons 'b 2))))
+                            (wf-step 'two '(a) '()
+                                     (lambda (in) (set! seen in) '()))))))
+                 (r (workflow-run w '())))
+            ;; two saw a only: not b, and not everything the table holds
+            (and (eq? (workflow-result-status r) 'ok)
+                 (equal? seen '((a . 1)))
+                 ;; the result carries the shared table as it stands
+                 (equal? (workflow-result-products r) '((a . 1) (b . 2)))))))
+
+;;; "What a run answers": a result value with status, products, steps.
+(expect "workflow: a run answers a result value carrying the products and the steps"
+        (lambda ()
+          (let* ((w (workflow-make
+                     (list 'name 'res)
+                     (list 'steps
+                           (list (wf-step 'only '() '(x) (lambda (in) (list (cons 'x 7))))))))
+                 (r (workflow-run w '())))
+            (and (workflow-result? r)
+                 (eq? (workflow-result-status r) 'ok)
+                 (equal? (workflow-result-products r) '((x . 7)))
+                 (pair? (workflow-result-steps r))))))
 
 ;;; --- mcp.md ------------------------------------------------------------
 ;;; "A tool that the server offers is registered under the name the server gave it."
@@ -156,5 +252,5 @@
                  '(workflow-grants-capability command-grants-authority))))
 
 (format #t "~%passed: ~a  failed: ~a~%"
-        (- 21 failures) failures)
+        (- 25 failures) failures)
 (exit (if (zero? failures) 0 1))

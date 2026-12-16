@@ -21,6 +21,78 @@ A step that produces nothing a later step needs is legal; a step that needs some
 earlier step produced is a workflow that cannot run, and that is reported when the workflow
 is built, not when it is half-run.
 
+A step is a value: a name, the names it needs, the names it produces, and a procedure.
+
+```scheme
+(workflow-step
+  (name scan)                 ;; what the workflow calls it
+  (needs '())                 ;; the names it is handed
+  (produces '(files))         ;; the names it produces
+  (run (lambda (inputs) ...))) ;; (name . value) table of what it needs → table of what it produces
+```
+
+**`needs` and `produces` are names, not types.** A workflow is built from the same
+vocabulary the composition uses; a name is what a step asks for and what it answers with.
+
+**What a step produces is one table, shared by the workflow.** Every step's products join
+it; a later step is handed only the entries its `needs` names. There is no other channel
+between steps — no file, no session entry, no ambient state.
+
+**A workflow starts with the entries it was given.** `workflow-build` and `workflow-run`
+accept initial products: the names a first step may need come from there, and from then on
+from what earlier steps produced.
+
+## What a workflow is
+
+```scheme
+(workflow-make
+  (name audit)
+  (steps (list scan report)))   ;; a sequence: the declaration is the order
+```
+
+A workflow is a name and an ordered list of steps. It does not interpret a step: it calls
+it in the order given, hands it what its declaration asks for, and records what it returned.
+
+`workflow-build` checks every step's need against the names available before it — the
+initial products plus earlier steps' products — and names what is missing:
+
+```scheme
+(workflow-unmet-needs workflow initial-products)   ;; => names, with the step that needed them
+```
+
+## What a run answers
+
+```scheme
+(workflow-run workflow initial-products)   ;; => a result value
+```
+
+| Field | Meaning |
+|:--|:--|
+| `status` | `ok` or `failed` |
+| `products` | The table as it stands — what a reader sees was produced |
+| `steps` | Per step: its name and what it produced |
+| `failure` | When failed: the step's declaration and what the step reported |
+
+A step that fails stops the run: what ran before it stands, what it did not produce is
+absent, and the failure carries the step's declaration.
+
+## What is recorded
+
+**What a run produced is in its result, and that is all a caller sees.** The result is a
+value; it is not proof over time.
+
+**The audit record lives in the session record, and never on the surface.** A caller that
+runs a workflow appends two entries to the session record — not projected to the model:
+
+| Entry | Content |
+|:--|:--|
+| `workflow-run` | The workflow's name, its steps' declarations, the initial products |
+| `workflow-end` | The result: status, what each step produced, the failure if any |
+
+The two are a pair, and the run's identity links them. **`workflow` does not write them.**
+The component is a value and a runner; the entry is the caller's, the way a tool call's
+record entry is the loop's.
+
 ## Order is declared, not derived
 
 The order of a workflow is what its declaration says. The harness does not infer it from
