@@ -4,23 +4,23 @@
 # section, for a reader. Re-record with:
 #   python3 scripts/verify-pairing.py --write
 /1:  # Named commands
-  en: 1f6568ae34c5f846
-  zh: bad908e7129f4c8d
+  en: c1bd4af88af14e03
+  zh: b571cb94d51eecb3
 /2/2:  # Named commands › Scope
-  en: 31ce1975a0f200c8
-  zh: c16d61299e73dc15
-/3/3:  # Named commands › A command is text the model supplies
-  en: 97165ec0c43b4506
-  zh: ccd6b6072903344c
+  en: b0d402fd12d6c985
+  zh: a1ab48b3a64210f6
+/3/3:  # Named commands › A command is registered, not looked up in a directory
+  en: aa081432c13bfe3f
+  zh: 007a690aa9e185cd
 /4/4:  # Named commands › Invoking is not a privilege
-  en: 07cca2edf7617a8c
-  zh: 25120df5c878598e
+  en: 412b0ff108ff85df
+  zh: 01ef54b16094fe17
 /5/5:  # Named commands › What a command is not
   en: 856fbb03d0f00adf
   zh: b785e9b508a52f51
 /6/6:  # Named commands › Composition
-  en: 6b924a250fbb85d2
-  zh: 60a494dfb11dc757
+  en: 294e2cb2afa80a2d
+  zh: 4d217facc961ab7c
 /7/7:  # Named commands › The obligation it carries
-  en: 18524e25a20a0eec
-  zh: 8ffc2dfff064d67e
+  en: b678fca8f07b4168
+  zh: 75c0eb8fc2a5682d

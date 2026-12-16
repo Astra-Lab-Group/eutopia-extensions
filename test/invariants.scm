@@ -18,7 +18,8 @@
              (eutopia workflow)
              (eutopia mcp)
              (eutopia lsp)
-             (eutopia schedule))
+             (eutopia schedule)
+             (eutopia command))
 
 (define failures 0)
 (define (check-that who ok)
@@ -253,10 +254,35 @@
 (expect "command: a command grants itself nothing the session lacks"
         (lambda () (not (defined? 'command-grants-authority))))
 
-;;; "a command run by a delegated caller is bound by the same rules a delegated caller
-;;;  is bound by."
-(expect "command: a delegated caller's commands are bound by its own rules"
-        (lambda () (and (defined? 'command-run) (defined? 'caller-is-delegated?))))
+;;; "A command's definition is a value in the composition: a name, and what invoking it
+;;;  does. ... There is no built-in set of names and no reserved namespace."
+(expect "command: a registered command is invoked by its name and answers with what the
+handler does"
+        (lambda ()
+          (let ((r (make-command-registry)))
+            (command-register! r (command-definition (list 'name 'run)
+                                                     (list 'handler (lambda (session input)
+                                                                      (list 'ran input)))))
+            (and (command-registered? r 'run)
+                 (equal? (command-invoke r 'run 's1 'arg) '(ran arg))))))
+
+;;; "The invocation reaches the command by the name the caller gave; what the command does
+;;;  is what the deployment registered under that name, unchanged by the caller."
+(expect "command: an unknown name is an error, not a guess"
+        (lambda ()
+          (let ((r (make-command-registry)))
+            (catch #t
+              (lambda () (command-invoke r 'nope 's1 'input) #f)
+              (lambda (key . args) #t)))))
+
+;;; "The name a command answers to is what the deployment gave it. There is no built-in
+;;;  set of names and no reserved namespace."
+(expect "command: any name the deployment gives works, including one that is not reserved"
+        (lambda ()
+          (let ((r (make-command-registry)))
+            (command-register! r (command-definition (list 'name 'run)
+                                                     (list 'handler (lambda (s i) 'ok))))
+            (command-registered? r 'run))))
 
 ;;; --- telemetry.md ------------------------------------------------------
 ;;; "reading the session back does not produce telemetry, and telemetry does not contain
@@ -365,5 +391,5 @@
                  '(workflow-grants-capability command-grants-authority))))
 
 (format #t "~%passed: ~a  failed: ~a~%"
-        (- 31 failures) failures)
+        (- 33 failures) failures)
 (exit (if (zero? failures) 0 1))
