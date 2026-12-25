@@ -430,6 +430,27 @@ handler does"
                  (equal? (schedule-due? when 'import) '(report))
                  (equal? (schedule-due? when 'other) '())))))
 
+;;; schedule.md §Composition: a deployment that starts all of its work on request names no
+;;; schedule, rather than switching the component off. The service answers what it declared,
+;;; and the work names stay a list however few there are.
+(expect "schedule: the service answers the roster it declared, and one name is still a list"
+        (lambda ()
+          (let* ((config (list (cons 'schedules
+                                     (list (schedule-at 1000 (list 'work 'only))
+                                           (schedule-after 60 (list 'work 'a) (list 'work 'b))))))
+                 (svc (schedule-service #f config))
+                 ;; the service is (service (key . value) …): the header is the record's own
+                 (roster ((cdr (assq 'schedules (cdr svc))))))
+            (and (equal? (length roster) 2)
+                 (equal? (assq-ref (car roster) 'kind) 'at)
+                 (equal? (assq-ref (car roster) 'when) 1000)
+                 ;; one work name is a one-element array, not the name alone
+                 (vector? (assq-ref (car roster) 'work))
+                 (equal? (vector->list (assq-ref (car roster) 'work)) '("only"))
+                 (equal? (vector->list (assq-ref (cadr roster) 'work)) '("a" "b"))
+                 ;; a deployment that declares none answers an empty roster
+                 (equal? ((cdr (assq 'schedules (cdr (schedule-service #f '()))))) '())))))
+
 ;;; "It knows when, not what."
 (expect "schedule: the schedule carries names, not the work"
         (lambda ()

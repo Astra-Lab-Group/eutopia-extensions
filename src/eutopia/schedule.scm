@@ -117,13 +117,14 @@
   "The schedule values CONFIG declares, in the order it declares them.
 
    A field's value may be the value itself or a list wrapping it — `(schedules (s))` written
-   by hand and `(schedules ((s)))` a builder produced are the same declaration."
+   by hand, `(schedules s1 s2)` written flat, and `(schedules ((s1 s2)))` a builder produced
+   are all the same declaration. So the whole tail is read, not its first element."
   (let ((p (and (list? config) (assq 'schedules config))))
     (define (collect v)
       (cond ((schedule? v) (list v))
             ((list? v) (append-map collect v))
             (else '())))
-    (collect (and p (cadr p)))))
+    (collect (and p (cdr p)))))
 
 (define (schedule-name s)
   "What a schedule calls itself: the work names it starts. A schedule knows the work by the
@@ -131,13 +132,17 @@
   (schedule-field s 'work))
 
 (define (schedule-row s)
-  "One schedule as a surface reads it: when, and what it starts."
+  "One schedule as a surface reads it: when, and what it starts.
+
+   The work names are a vector so the wire writes one element as a one-element array: a
+   single-element list reads back as that element alone, losing that it was a list."
   (list (cons 'kind (schedule-field s 'kind))
         (cons 'when (schedule-field s 'when))
         (cons 'work (let ((w (schedule-field s 'work)))
                       (if (list? w)
-                          (map (lambda (x) (if (symbol? x) (symbol->string x) x)) w)
-                          '())))))
+                          (list->vector
+                           (map (lambda (x) (if (symbol? x) (symbol->string x) x)) w))
+                          (vector))))))
 
 (define (schedule-service ctx config)
   "What a consumer of this component may call.
@@ -149,8 +154,9 @@
         (cons 'after schedule-after)
         (cons 'when schedule-when)
         (cons 'due? schedule-due?)
-        ;; schedule.md §Composition: what the deployment declared.
-        (cons 'schedules (lambda () (config-schedules config)))
+        ;; schedule.md §Composition: what the deployment declared, as a surface reads it —
+        ;; when it is due and the work names it starts, not the record's own fields.
+        (cons 'schedules (lambda () (map schedule-row (config-schedules config))))
         ;; what is due at NOW, by the work names it starts — the caller supplies the time
         (cons 'due-at
               (lambda (now)
