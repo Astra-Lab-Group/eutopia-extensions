@@ -334,6 +334,16 @@ handler does"
             (and (metric? m) (eq? (metric-name m) 'steps)
                  (equal? (metric-value m) 4) (equal? (metric-at m) 7)))))
 
+;;; "An event says what happened in words of the deployment's own vocabulary —
+;;;  `(event (name . step) (fields . ...) (at . t))`." The names the document writes are the
+;;;  constructors, and the dotted-pair form is the form it writes.
+(expect "telemetry: the names the document writes are constructors, and take the dotted form"
+        (lambda ()
+          (let ((e (event (cons 'name 'step) (cons 'fields '((n . 1))) (cons 'at 100)))
+                (m (metric (cons 'name 'steps) (cons 'value 4) (cons 'at 7))))
+            (and (event? e) (eq? (event-name e) 'step) (equal? (event-at e) 100)
+                 (metric? m) (eq? (metric-name m) 'steps) (equal? (metric-value m) 4)))))
+
 ;;; --- lsp.md ------------------------------------------------------------
 ;;; "It does not edit."
 (expect "lsp: the language server does not write files"
