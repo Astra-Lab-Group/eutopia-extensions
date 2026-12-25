@@ -108,13 +108,56 @@
 (define (component-provides) '(eutopia-schedule))
 (define (component-version) "0.1.0")
 
+;; schedule.md §A schedule is a value in the composition: "A deployment that wants one names
+;; it where it names its tools; the harness does not read a schedule file and does not keep
+;; its own." So the schedules a deployment carries are declared in this component's config,
+;; each as the schedule value it is — and the service answers that roster. A deployment that
+;; names none declares none: an empty list, never an invented schedule.
+(define (config-schedules config)
+  "The schedule values CONFIG declares, in the order it declares them.
+
+   A field's value may be the value itself or a list wrapping it — `(schedules (s))` written
+   by hand and `(schedules ((s)))` a builder produced are the same declaration."
+  (let ((p (and (list? config) (assq 'schedules config))))
+    (define (collect v)
+      (cond ((schedule? v) (list v))
+            ((list? v) (append-map collect v))
+            (else '())))
+    (collect (and p (cadr p)))))
+
+(define (schedule-name s)
+  "What a schedule calls itself: the work names it starts. A schedule knows the work by the
+   name it was given, and that is what a surface can show."
+  (schedule-field s 'work))
+
+(define (schedule-row s)
+  "One schedule as a surface reads it: when, and what it starts."
+  (list (cons 'kind (schedule-field s 'kind))
+        (cons 'when (schedule-field s 'when))
+        (cons 'work (let ((w (schedule-field s 'work)))
+                      (if (list? w)
+                          (map (lambda (x) (if (symbol? x) (symbol->string x) x)) w)
+                          '())))))
+
 (define (schedule-service ctx config)
-  "What a consumer of this component may call."
+  "What a consumer of this component may call.
+
+   `schedules` answers the ones this deployment declared; `due?` is the one question the
+   component asks of them, given the time."
   (list 'service
         (cons 'at schedule-at)
         (cons 'after schedule-after)
         (cons 'when schedule-when)
-        (cons 'due? schedule-due?)))
+        (cons 'due? schedule-due?)
+        ;; schedule.md §Composition: what the deployment declared.
+        (cons 'schedules (lambda () (config-schedules config)))
+        ;; what is due at NOW, by the work names it starts — the caller supplies the time
+        (cons 'due-at
+              (lambda (now)
+                (append-map (lambda (s)
+                              (let ((names (schedule-due? s now)))
+                                (and (pair? names) (list (cons (schedule-row s) names)))))
+                            (config-schedules config))))))
 
 (define (schedule-effect-body ctx config)
   "The component's effect body. The kernel calls it as `(body instance-ctx config)`."
