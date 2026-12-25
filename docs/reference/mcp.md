@@ -67,6 +67,14 @@ attention — that is a composition decision, made where the other tools are dec
 `mcp` is named in the composition alongside the tools it brings, so a deployment that
 talks to nothing else does not carry a client.
 
+**The servers a deployment carries are declared in this component's config.** A deployment
+that names a server writes the connection value there — its name, its transport, where it is
+— and the service answers that roster: `servers` is what the deployment declared,
+`connected` is what has actually been registered against the registry. The two are different
+facts: a declared server whose connect has not run is a server this deployment has not
+reached, not one it does not have. A deployment that names no server answers an empty
+roster, and nothing here invents one.
+
 ## The obligation it carries
 
 The layer this belongs to is necessary: a complete agent can reach what lives elsewhere.

@@ -250,6 +250,24 @@
                  ;; reading is not a tool the server declares: no qualified name is made
                  (equal? (mcp-read-resource conn "file:///a.md") "content of file:///a.md")))))
 
+;;; "Where a server is, how to reach it, and what to ask it for are values the composition
+;;;  carries. ... a deployment that wants a server names it where it names everything else."
+;;; The component is handed a config and must answer what that config carries: a roster
+;;; nobody can read is a roster the surface cannot show, and the page would either invent one
+;;; or stay empty while the deployment does have servers.
+(expect "mcp: the service answers the servers the deployment declared"
+        (lambda ()
+          (let* ((a (mcp-connection (list 'name 'docs) (list 'transport 'stdio)))
+                 (b (mcp-connection (list 'name 'search) (list 'transport 'http)
+                                    (list 'url "http://x")))
+                 (svc (mcp-service #f (list (list 'servers (list a b)))))
+                 (none (mcp-service #f '()))
+                 ;; read through the operation the surface would call, not the helper
+                 (declared (lambda (s) ((cdr (assq 'servers (cdr s)))))))
+            (and (equal? (map mcp-connection-name (declared svc)) '(docs search))
+                 ;; a deployment that names none declares none — not an invented default
+                 (null? (declared none))))))
+
 ;;; --- command.md --------------------------------------------------------
 ;;; "A command carries no authority of its own."
 (expect "command: a command grants itself nothing the session lacks"
