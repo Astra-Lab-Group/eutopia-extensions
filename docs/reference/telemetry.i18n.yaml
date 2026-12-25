@@ -21,12 +21,15 @@
 /6/6:  # Traces and metrics › Where the record goes is a value
   en: 9dd7b7486b614d87
   zh: 721c2ad0b18c3809
-/7/7:  # Traces and metrics › What telemetry does not do
+/7/7:  # Traces and metrics › Who hands it a record
+  en: f2cb0b2585592945
+  zh: c7c3fbf7150761b4
+/8/8:  # Traces and metrics › What telemetry does not do
   en: e5b9cbd21f04cbcb
   zh: 3b3e86206aafa1fa
-/8/8:  # Traces and metrics › Composition
+/9/9:  # Traces and metrics › Composition
   en: 981026c18b2e5c9d
   zh: 6effd4e36c6b7744
-/9/9:  # Traces and metrics › The obligation it carries
+/10/10:  # Traces and metrics › The obligation it carries
   en: a5a1e5c0b72c2724
   zh: 84e97e1099b805ba
