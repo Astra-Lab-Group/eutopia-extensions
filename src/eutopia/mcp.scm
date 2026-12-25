@@ -209,13 +209,18 @@
 ;; connection value it is; a deployment that names none declares none. Nothing here reads a
 ;; file or scans a directory — the config is where the composition says what it carries.
 (define (config-connections config)
-  "The connection values CONFIG declares, in the order it declares them."
+  "The connection values CONFIG declares, in the order it declares them.
+
+   A document's config reaches this component as a list of fields, and a field's value may be
+   the value itself or a list wrapping it — a `(servers (conn))` written by hand and a
+   `(servers ((conn)))` a builder produced are the same declaration. Both read back the same
+   here: collect the connection values wherever they sit in that value."
   (let ((p (and (list? config) (assq 'servers config))))
-    (let ((declared (and p (cadr p))))
-      (filter mcp-connection?
-              (cond ((mcp-connection? declared) (list declared))
-                    ((list? declared) declared)
-                    (else '()))))))
+    (define (collect v)
+      (cond ((mcp-connection? v) (list v))
+            ((list? v) (append-map collect v))
+            (else '())))
+    (collect (and p (cadr p)))))
 
 (define (mcp-service ctx config)
   "What a consumer of this component may call.
