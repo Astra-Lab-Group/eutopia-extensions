@@ -20,7 +20,7 @@
   #:use-module (eutopia cordis)
   #:use-module (srfi srfi-1)
   #:use-module (ice-9 format)
-  #:export (component-provides component-version
+  #:export (component-provides component-version component-config
             schedule-effect-body schedule-service
             ;; a schedule is a value
             schedule-at schedule-after schedule-when
@@ -106,6 +106,9 @@
 ;; ---------------------------------------------------------------------------
 
 (define (component-provides) '(eutopia-schedule))
+(define (component-config)
+  "What this component's configuration fields are (configuration.md §What a field accepts)."
+  '((schedules ((type list)))))
 (define (component-version) "0.1.0")
 
 ;; schedule.md §A schedule is a value in the composition: "A deployment that wants one names

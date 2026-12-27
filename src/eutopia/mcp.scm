@@ -22,7 +22,7 @@
   #:use-module (eutopia cordis)
   #:use-module (srfi srfi-1)
   #:use-module (ice-9 format)
-  #:export (component-provides component-version
+  #:export (component-provides component-version component-config
             mcp-effect-body mcp-service
             ;; a connection is a value
             mcp-connection mcp-connection?
@@ -202,6 +202,9 @@
 ;; ---------------------------------------------------------------------------
 
 (define (component-provides) '(eutopia-mcp))
+(define (component-config)
+  "What this component's configuration fields are (configuration.md §What a field accepts)."
+  '((servers ((type list)))))
 (define (component-version) "0.1.0")
 
 ;; mcp.md §Composition: "`mcp` is named in the composition alongside the tools it brings". A
