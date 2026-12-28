@@ -109,7 +109,7 @@
 (define (component-config)
   "What this component's configuration fields are (configuration.md §What a field accepts)."
   '((schedules ((type list)))))
-(define (component-version) "0.1.0")
+(define (component-version) "0.2.0")
 
 ;; schedule.md §A schedule is a value in the composition: "A deployment that wants one names
 ;; it where it names its tools; the harness does not read a schedule file and does not keep
