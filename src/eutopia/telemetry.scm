@@ -26,7 +26,7 @@
             make-event event? event-name event-fields event-at
             make-metric metric? metric-name metric-value metric-at
             ;; a metric, a trace, and a sink
-            metric event
+            metric event metric-construct
             make-trace trace-add-event trace-events
             make-sink-register
             telemetry-observe!
@@ -45,10 +45,11 @@
   (let ((p (and (list? fields) (assq key fields))))
     (cond ((not p) #f)
           ((null? (cdr p)) #t)
+          ;; `(key . value)` — a dotted pair is not a proper list, and its cdr is the value.
+          ;; Checked before cddr, which would fail on an improper list.
+          ((not (list? (cdr p))) (cdr p))
           ;; `(key value)` — two elements, value is anything
           ((null? (cddr p)) (cadr p))
-          ;; `(key . value)` — a dotted pair is not a proper list
-          ((not (list? (cdr p))) (cdr p))
           (else (cdr p)))))
 
 ;; ---------------------------------------------------------------------------
@@ -85,7 +86,9 @@
 (define (metric-at m) (field (cdr m) 'at))
 
 ;; The names `metric` and `event` answer the constructors, because a deployment writes
-;; them that way.
+;; them that way (telemetry.md §What a record is: `(event (name . step) (at . t))`).
+(define (metric . args) (apply make-metric args))
+(define (event . args) (apply make-event args))
 (define (metric-construct . args) (apply make-metric args))
 
 ;; ---------------------------------------------------------------------------
@@ -140,7 +143,7 @@
 ;; ---------------------------------------------------------------------------
 
 (define (component-provides) '(eutopia-telemetry))
-(define (component-version) "0.1.0")
+(define (component-version) "0.1.1")
 
 (define (telemetry-service ctx config)
   "What a consumer of this component may call."

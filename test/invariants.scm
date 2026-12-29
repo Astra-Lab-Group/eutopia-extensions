@@ -250,6 +250,24 @@
                  ;; reading is not a tool the server declares: no qualified name is made
                  (equal? (mcp-read-resource conn "file:///a.md") "content of file:///a.md")))))
 
+;;; "Where a server is, how to reach it, and what to ask it for are values the composition
+;;;  carries. ... a deployment that wants a server names it where it names everything else."
+;;; The component is handed a config and must answer what that config carries: a roster
+;;; nobody can read is a roster the surface cannot show, and the page would either invent one
+;;; or stay empty while the deployment does have servers.
+(expect "mcp: the service answers the servers the deployment declared"
+        (lambda ()
+          (let* ((a (mcp-connection (list 'name 'docs) (list 'transport 'stdio)))
+                 (b (mcp-connection (list 'name 'search) (list 'transport 'http)
+                                    (list 'url "http://x")))
+                 (svc (mcp-service #f (list (list 'servers (list a b)))))
+                 (none (mcp-service #f '()))
+                 ;; read through the operation the surface would call, not the helper
+                 (declared (lambda (s) ((cdr (assq 'servers (cdr s)))))))
+            (and (equal? (map mcp-connection-name (declared svc)) '(docs search))
+                 ;; a deployment that names none declares none — not an invented default
+                 (null? (declared none))))))
+
 ;;; --- command.md --------------------------------------------------------
 ;;; "A command carries no authority of its own."
 (expect "command: a command grants itself nothing the session lacks"
@@ -334,6 +352,16 @@ handler does"
             (and (metric? m) (eq? (metric-name m) 'steps)
                  (equal? (metric-value m) 4) (equal? (metric-at m) 7)))))
 
+;;; "An event says what happened in words of the deployment's own vocabulary —
+;;;  `(event (name . step) (fields . ...) (at . t))`." The names the document writes are the
+;;;  constructors, and the dotted-pair form is the form it writes.
+(expect "telemetry: the names the document writes are constructors, and take the dotted form"
+        (lambda ()
+          (let ((e (event (cons 'name 'step) (cons 'fields '((n . 1))) (cons 'at 100)))
+                (m (metric (cons 'name 'steps) (cons 'value 4) (cons 'at 7))))
+            (and (event? e) (eq? (event-name e) 'step) (equal? (event-at e) 100)
+                 (metric? m) (eq? (metric-name m) 'steps) (equal? (metric-value m) 4)))))
+
 ;;; --- lsp.md ------------------------------------------------------------
 ;;; "It does not edit."
 (expect "lsp: the language server does not write files"
@@ -401,6 +429,27 @@ handler does"
                  ;; when: due when the named thing is what happened
                  (equal? (schedule-due? when 'import) '(report))
                  (equal? (schedule-due? when 'other) '())))))
+
+;;; schedule.md §Composition: a deployment that starts all of its work on request names no
+;;; schedule, rather than switching the component off. The service answers what it declared,
+;;; and the work names stay a list however few there are.
+(expect "schedule: the service answers the roster it declared, and one name is still a list"
+        (lambda ()
+          (let* ((config (list (cons 'schedules
+                                     (list (schedule-at 1000 (list 'work 'only))
+                                           (schedule-after 60 (list 'work 'a) (list 'work 'b))))))
+                 (svc (schedule-service #f config))
+                 ;; the service is (service (key . value) …): the header is the record's own
+                 (roster ((cdr (assq 'schedules (cdr svc))))))
+            (and (equal? (length roster) 2)
+                 (equal? (assq-ref (car roster) 'kind) 'at)
+                 (equal? (assq-ref (car roster) 'when) 1000)
+                 ;; one work name is a one-element array, not the name alone
+                 (vector? (assq-ref (car roster) 'work))
+                 (equal? (vector->list (assq-ref (car roster) 'work)) '("only"))
+                 (equal? (vector->list (assq-ref (cadr roster) 'work)) '("a" "b"))
+                 ;; a deployment that declares none answers an empty roster
+                 (equal? ((cdr (assq 'schedules (cdr (schedule-service #f '()))))) '())))))
 
 ;;; "It knows when, not what."
 (expect "schedule: the schedule carries names, not the work"

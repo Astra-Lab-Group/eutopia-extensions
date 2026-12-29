@@ -22,7 +22,7 @@
   #:use-module (eutopia cordis)
   #:use-module (srfi srfi-1)
   #:use-module (ice-9 format)
-  #:export (component-provides component-version
+  #:export (component-provides component-version component-config
             mcp-effect-body mcp-service
             ;; a connection is a value
             mcp-connection mcp-connection?
@@ -202,17 +202,48 @@
 ;; ---------------------------------------------------------------------------
 
 (define (component-provides) '(eutopia-mcp))
-(define (component-version) "0.1.0")
+(define (component-config)
+  "What this component's configuration fields are (configuration.md §What a field accepts)."
+  '((servers ((type list)))))
+(define (component-version) "0.2.0")
+
+;; mcp.md §Composition: "`mcp` is named in the composition alongside the tools it brings". A
+;; deployment that names its servers declares them in this component's config, each as the
+;; connection value it is; a deployment that names none declares none. Nothing here reads a
+;; file or scans a directory — the config is where the composition says what it carries.
+(define (config-connections config)
+  "The connection values CONFIG declares, in the order it declares them.
+
+   A document's config reaches this component as a list of fields, and a field's value may be
+   the value itself or a list wrapping it — a `(servers (conn))` written by hand and a
+   `(servers ((conn)))` a builder produced are the same declaration. Both read back the same
+   here: collect the connection values wherever they sit in that value."
+  (let ((p (and (list? config) (assq 'servers config))))
+    (define (collect v)
+      (cond ((mcp-connection? v) (list v))
+            ((list? v) (append-map collect v))
+            (else '())))
+    (collect (and p (cadr p)))))
 
 (define (mcp-service ctx config)
-  "What a consumer of this component may call."
+  "What a consumer of this component may call.
+
+   `servers` answers what this deployment carries: the connections it declared, each with the
+   name the tools are namespaced under and what the server offered. `connected` answers the
+   ones actually registered against the registry right now — a declared server whose connect
+   has not run is a server this deployment has not reached, which is a different fact from
+   one it does not have."
   (list 'service
         (cons 'connect (lambda (registry connection)
                          (mcp-register-server registry connection)))
         (cons 'disconnect mcp-disconnect)
         (cons 'qualified-name mcp-qualified-name)
         (cons 'read-resource mcp-read-resource)
-        (cons 'list-resources mcp-list-resources)))
+        (cons 'list-resources mcp-list-resources)
+        ;; mcp.md §A connection is a value in the composition: what the deployment declared.
+        (cons 'servers (lambda () (config-connections config)))
+        ;; what is actually in the registry, by server name
+        (cons 'connected (lambda () (map car *connections*)))))
 
 (define (mcp-effect-body ctx config)
   "The component's effect body. The kernel calls it as `(body instance-ctx config)`."

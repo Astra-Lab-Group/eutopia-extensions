@@ -20,7 +20,7 @@
   #:use-module (eutopia cordis)
   #:use-module (srfi srfi-1)
   #:use-module (ice-9 format)
-  #:export (component-provides component-version
+  #:export (component-provides component-version component-config
             schedule-effect-body schedule-service
             ;; a schedule is a value
             schedule-at schedule-after schedule-when
@@ -106,15 +106,67 @@
 ;; ---------------------------------------------------------------------------
 
 (define (component-provides) '(eutopia-schedule))
-(define (component-version) "0.1.0")
+(define (component-config)
+  "What this component's configuration fields are (configuration.md §What a field accepts)."
+  '((schedules ((type list)))))
+(define (component-version) "0.2.0")
+
+;; schedule.md §A schedule is a value in the composition: "A deployment that wants one names
+;; it where it names its tools; the harness does not read a schedule file and does not keep
+;; its own." So the schedules a deployment carries are declared in this component's config,
+;; each as the schedule value it is — and the service answers that roster. A deployment that
+;; names none declares none: an empty list, never an invented schedule.
+(define (config-schedules config)
+  "The schedule values CONFIG declares, in the order it declares them.
+
+   A field's value may be the value itself or a list wrapping it — `(schedules (s))` written
+   by hand, `(schedules s1 s2)` written flat, and `(schedules ((s1 s2)))` a builder produced
+   are all the same declaration. So the whole tail is read, not its first element."
+  (let ((p (and (list? config) (assq 'schedules config))))
+    (define (collect v)
+      (cond ((schedule? v) (list v))
+            ((list? v) (append-map collect v))
+            (else '())))
+    (collect (and p (cdr p)))))
+
+(define (schedule-name s)
+  "What a schedule calls itself: the work names it starts. A schedule knows the work by the
+   name it was given, and that is what a surface can show."
+  (schedule-field s 'work))
+
+(define (schedule-row s)
+  "One schedule as a surface reads it: when, and what it starts.
+
+   The work names are a vector so the wire writes one element as a one-element array: a
+   single-element list reads back as that element alone, losing that it was a list."
+  (list (cons 'kind (schedule-field s 'kind))
+        (cons 'when (schedule-field s 'when))
+        (cons 'work (let ((w (schedule-field s 'work)))
+                      (if (list? w)
+                          (list->vector
+                           (map (lambda (x) (if (symbol? x) (symbol->string x) x)) w))
+                          (vector))))))
 
 (define (schedule-service ctx config)
-  "What a consumer of this component may call."
+  "What a consumer of this component may call.
+
+   `schedules` answers the ones this deployment declared; `due?` is the one question the
+   component asks of them, given the time."
   (list 'service
         (cons 'at schedule-at)
         (cons 'after schedule-after)
         (cons 'when schedule-when)
-        (cons 'due? schedule-due?)))
+        (cons 'due? schedule-due?)
+        ;; schedule.md §Composition: what the deployment declared, as a surface reads it —
+        ;; when it is due and the work names it starts, not the record's own fields.
+        (cons 'schedules (lambda () (map schedule-row (config-schedules config))))
+        ;; what is due at NOW, by the work names it starts — the caller supplies the time
+        (cons 'due-at
+              (lambda (now)
+                (append-map (lambda (s)
+                              (let ((names (schedule-due? s now)))
+                                (and (pair? names) (list (cons (schedule-row s) names)))))
+                            (config-schedules config))))))
 
 (define (schedule-effect-body ctx config)
   "The component's effect body. The kernel calls it as `(body instance-ctx config)`."

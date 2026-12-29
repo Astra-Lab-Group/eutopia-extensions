@@ -1,5 +1,6 @@
 site_name: eutopia-extensions
 site_description: The capability layer of Eutopia — the components a complete agent has.
+site_url: https://astra-lab-group.github.io/eutopia-extensions/
 repo_url: https://github.com/Astra-Lab-Group/eutopia-extensions
 
 theme:

@@ -48,6 +48,18 @@ without the harness knowing what a trace is.
 deployment chose — write a file, send an OTLP batch, print. The sink is the whole of the
 destination; nothing else in this component knows a destination exists.
 
+## Who hands it a record
+
+**The deployment's wiring hands this component a record; the component decides nothing about
+when.** A turn's outcome is known where the turn is driven — not here — so that layer is what
+measures and hands over `(name . turn)` with the session and the state it ended in. A
+deployment that carries this component records its turns; one that does not carries no
+component and records nothing.
+
+**A sink that fails does not change the turn.** "Telemetry observes. It does not decide, does
+not retry, and does not change what an instance does": a sink that throws is the sink's
+failure, and the work it was observing has already finished.
+
 ## What telemetry does not do
 
 It does not decide what to record beyond what its declaration names. A trace is of the
