@@ -205,7 +205,7 @@
 (define (component-config)
   "What this component's configuration fields are (configuration.md §What a field accepts)."
   '((servers ((type list)))))
-(define (component-version) "0.1.0")
+(define (component-version) "0.2.0")
 
 ;; mcp.md §Composition: "`mcp` is named in the composition alongside the tools it brings". A
 ;; deployment that names its servers declares them in this component's config, each as the
